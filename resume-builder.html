@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CraftCV -- Resume Builder</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<header>
+  <div class="logo">Craft<span>CV</span></div>
+  <div class="header-actions">
+    <button class="btn btn-ghost" onclick="openExportModal()">⬇ Export</button>
+    <button class="btn btn-primary" onclick="printCV()">🖨 Print</button>
+  </div>
+</header>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="sidebar-nav">
+      <div class="nav-tab active" onclick="switchTab('info',this)">Info</div>
+      <div class="nav-tab" onclick="switchTab('experience',this)">Work</div>
+      <div class="nav-tab" onclick="switchTab('education',this)">Edu</div>
+      <div class="nav-tab" onclick="switchTab('skills',this)">Skills</div>
+      <div class="nav-tab" onclick="switchTab('templates',this)">Style</div>
+    </div>
+
+    <div class="tab-panel active" id="tab-info">
+      <div class="field-group">
+        <label class="field-label">Full Name</label>
+        <input class="field-input" id="f-name" value="" oninput="update()" placeholder="Your full name">
+      </div>
+      <div class="field-group">
+        <label class="field-label">Job Title</label>
+        <input class="field-input" id="f-title" value="" oninput="update()" placeholder="e.g. Software Engineer">
+      </div>
+      <div class="field-group">
+        <label class="field-label">Email</label>
+        <input class="field-input" id="f-email" value="" oninput="update()">
+      </div>
+      <div class="field-group">
+        <label class="field-label">Phone</label>
+        <input class="field-input" id="f-phone" value="" oninput="update()">
+      </div>
+      <div class="field-group">
+        <label class="field-label">Location</label>
+        <input class="field-input" id="f-location" value="" oninput="update()">
+      </div>
+      <div class="field-group">
+        <label class="field-label">LinkedIn / Website</label>
+        <input class="field-input" id="f-linkedin" value="" oninput="update()">
+      </div>
+      <div class="field-group">
+        <label class="field-label">Summary</label>
+        <textarea class="field-input" id="f-summary" oninput="update()"></textarea>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-experience">
+      <div class="section-header">
+        <span class="section-title">Work Experience</span>
+        <button class="btn-add" onclick="addItem('exp')">+ Add</button>
+      </div>
+      <div id="exp-list"></div>
+    </div>
+
+    <div class="tab-panel" id="tab-education">
+      <div class="section-header">
+        <span class="section-title">Education</span>
+        <button class="btn-add" onclick="addItem('edu')">+ Add</button>
+      </div>
+      <div id="edu-list"></div>
+    </div>
+
+    <div class="tab-panel" id="tab-skills">
+      <div class="section-header">
+        <span class="section-title">Skills</span>
+        <button class="btn-add" onclick="addSkill()">+ Add</button>
+      </div>
+      <div id="skills-list"></div>
+      <div class="section-header" style="margin-top:20px">
+        <span class="section-title">Languages</span>
+        <button class="btn-add" onclick="addLang()">+ Add</button>
+      </div>
+      <div id="lang-list"></div>
+    </div>
+
+    <div class="tab-panel" id="tab-templates">
+      <p style="font-size:.78rem;color:#7a7268;margin-bottom:14px;line-height:1.5">Choose from 5 professional templates. Your data stays intact.</p>
+      <div class="template-grid" id="template-grid"></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="preview-toolbar">
+      <span class="preview-label">📄 Live Preview</span>
+      <div style="display:flex;gap:8px;align-items:center">
+        <div class="zoom-controls">
+          <button class="zoom-btn" onclick="zoom(-0.1)">−</button>
+          <span id="zoom-label" style="font-size:.78rem;color:var(--mid);min-width:40px;text-align:center">100%</span>
+          <button class="zoom-btn" onclick="zoom(0.1)">+</button>
+        </div>
+        <button class="btn btn-outline" onclick="openExportModal()" style="font-size:.8rem">⬇ Export</button>
+      </div>
+    </div>
+    <div class="resume-wrapper" id="resume-wrapper">
+      <div class="resume-paper" id="resume-paper"></div>
+    </div>
+  </main>
+</div>
+
+<div class="modal-backdrop" id="export-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Export Resume</span>
+      <button class="modal-close" onclick="closeExportModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="export-options">
+        <div class="export-card selected" id="exp-pdf" onclick="selectExport('pdf')">
+          <div class="export-icon">📄</div>
+          <div class="export-name">PDF</div>
+          <div class="export-desc">Best for sharing & applying</div>
+        </div>
+        <div class="export-card" id="exp-word" onclick="selectExport('word')">
+          <div class="export-icon">📝</div>
+          <div class="export-name">Word (.docx)</div>
+          <div class="export-desc">Editable in Microsoft Word</div>
+        </div>
+      </div>
+      <div id="export-note" style="font-size:.8rem;color:var(--mid);margin-bottom:20px;line-height:1.5">
+        PDF preserves exact formatting. Recommended for job applications.
+      </div>
+      <button class="btn btn-primary" style="width:100%;justify-content:center;padding:12px" onclick="doExport()">
+        Download Resume
+      </button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="./js/app-core.js"></script>
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CraftCV — Resume Builder</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<style>
+  :root {
+    --ink: #0f0e0c;
+    --paper: #faf8f4;
+    --cream: #f2ede4;
+    --gold: #c9a84c;
+    --gold-light: #e8d5a0;
+    --rust: #b5451b;
+    --sage: #4a6741;
+    --slate: #3d4e5c;
+    --mid: #8a8278;
+    --line: #ddd8ce;
+    --sidebar-w: 300px;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 14px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    position: sticky; top: 0; z-index: 100;
+    border-bottom: 2px solid var(--gold);
+  }
+  .logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.6rem; font-weight: 900;
+    letter-spacing: -0.5px;
+    color: var(--gold);
+  }
+  .logo span { color: var(--paper); }
+  .header-actions { display: flex; gap: 10px; align-items: center; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 18px; border-radius: 4px; font-size: .875rem;
+    font-weight: 600; cursor: pointer; border: none;
+    font-family: inherit; transition: all .2s;
+  }
+  .btn-ghost { background: transparent; color: var(--paper); border: 1.5px solid rgba(255,255,255,.3); }
+  .btn-ghost:hover { border-color: var(--gold); color: var(--gold); }
+  .btn-primary { background: var(--gold); color: var(--ink); }
+  .btn-primary:hover { background: #ddb95a; }
+  .btn-outline { background: transparent; color: var(--ink); border: 1.5px solid var(--line); }
+  .btn-outline:hover { border-color: var(--ink); }
+
+  /* ── LAYOUT ── */
+  .app { display: flex; flex: 1; overflow: hidden; height: calc(100vh - 57px); }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    width: var(--sidebar-w); min-width: var(--sidebar-w);
+    background: #1a1814; color: var(--paper);
+    overflow-y: auto; display: flex; flex-direction: column;
+    border-right: 1px solid #2e2b26;
+  }
+  .sidebar::-webkit-scrollbar { width: 4px; }
+  .sidebar::-webkit-scrollbar-thumb { background: #3a3530; border-radius: 2px; }
+
+  .sidebar-nav {
+    display: flex; border-bottom: 1px solid #2e2b26;
+  }
+  .nav-tab {
+    flex: 1; padding: 12px 8px; text-align: center;
+    font-size: .78rem; font-weight: 600; letter-spacing: .5px;
+    text-transform: uppercase; cursor: pointer; color: #7a7268;
+    transition: all .2s; border-bottom: 2px solid transparent;
+  }
+  .nav-tab.active { color: var(--gold); border-bottom-color: var(--gold); }
+  .nav-tab:hover:not(.active) { color: #bbb; }
+
+  .tab-panel { display: none; padding: 20px; }
+  .tab-panel.active { display: block; }
+
+  .field-group { margin-bottom: 18px; }
+  .field-label {
+    display: block; font-size: .72rem; font-weight: 600;
+    text-transform: uppercase; letter-spacing: .8px;
+    color: var(--gold); margin-bottom: 6px;
+  }
+  .field-input {
+    width: 100%; background: #252219; border: 1px solid #3a3530;
+    color: var(--paper); padding: 9px 12px; border-radius: 4px;
+    font-family: inherit; font-size: .875rem; outline: none;
+    transition: border-color .2s;
+  }
+  .field-input:focus { border-color: var(--gold); }
+  .field-input::placeholder { color: #5a5248; }
+  textarea.field-input { resize: vertical; min-height: 80px; }
+
+  .section-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 12px; padding-bottom: 8px;
+    border-bottom: 1px solid #2e2b26;
+  }
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem; color: var(--paper);
+  }
+  .btn-add {
+    background: none; border: 1px solid #3a3530;
+    color: var(--gold); padding: 4px 10px; border-radius: 4px;
+    font-size: .75rem; cursor: pointer; font-family: inherit;
+    transition: all .2s;
+  }
+  .btn-add:hover { background: var(--gold); color: var(--ink); }
+
+  .item-card {
+    background: #1e1c17; border: 1px solid #2e2b26;
+    border-radius: 6px; padding: 12px; margin-bottom: 10px;
+    position: relative;
+  }
+  .item-card-header {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    margin-bottom: 10px;
+  }
+  .item-card-title { font-size: .875rem; font-weight: 600; color: var(--paper); }
+  .btn-remove {
+    background: none; border: none; color: #6a6258; cursor: pointer;
+    font-size: 1rem; line-height: 1; padding: 0; transition: color .2s;
+  }
+  .btn-remove:hover { color: var(--rust); }
+
+  /* TEMPLATES PANEL */
+  .template-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .template-card {
+    border: 2px solid #2e2b26; border-radius: 8px; overflow: hidden;
+    cursor: pointer; transition: all .2s; aspect-ratio: .707;
+    position: relative; background: #fff;
+  }
+  .template-card.active { border-color: var(--gold); }
+  .template-card:hover { border-color: #5a5248; transform: translateY(-2px); }
+  .template-thumb { width: 100%; height: 100%; object-fit: cover; }
+  .template-name {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    background: linear-gradient(transparent, rgba(0,0,0,.8));
+    color: #fff; font-size: .7rem; font-weight: 600;
+    padding: 16px 8px 6px; text-align: center; letter-spacing: .5px;
+    text-transform: uppercase;
+  }
+  .tpl-preview { width: 100%; height: 100%; padding: 6px; }
+
+  /* ── MAIN ── */
+  .main { flex: 1; overflow-y: auto; background: #e8e4dc; padding: 32px; }
+  .main::-webkit-scrollbar { width: 6px; }
+  .main::-webkit-scrollbar-thumb { background: #c8c4ba; border-radius: 3px; }
+
+  .preview-toolbar {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 20px; gap: 12px;
+  }
+  .preview-label {
+    font-size: .75rem; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 1px; color: var(--mid);
+  }
+  .zoom-controls { display: flex; gap: 6px; align-items: center; }
+  .zoom-btn {
+    width: 30px; height: 30px; background: var(--paper);
+    border: 1px solid var(--line); border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: .9rem; color: var(--ink);
+    transition: all .2s;
+  }
+  .zoom-btn:hover { background: var(--ink); color: var(--paper); }
+
+  /* ── RESUME PAPER ── */
+  .resume-wrapper {
+    display: flex; justify-content: center;
+    transform-origin: top center;
+    transition: transform .2s;
+  }
+  .resume-paper {
+    width: 794px; min-height: 1123px;
+    background: #fff;
+    box-shadow: 0 8px 40px rgba(0,0,0,.18), 0 2px 8px rgba(0,0,0,.1);
+    position: relative;
+  }
+
+  /* ════════════════════════════
+     TEMPLATE 1: EDITORIAL
+  ════════════════════════════ */
+  .tpl-editorial .cv-head {
+    padding: 48px 56px 32px;
+    border-bottom: 3px solid var(--ink);
+    position: relative;
+  }
+  .tpl-editorial .cv-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 3rem; font-weight: 900; line-height: 1;
+    letter-spacing: -1px; margin-bottom: 6px;
+  }
+  .tpl-editorial .cv-title {
+    font-size: 1rem; color: var(--gold); font-weight: 600;
+    letter-spacing: 2px; text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  .tpl-editorial .cv-contact {
+    display: flex; flex-wrap: wrap; gap: 12px 24px;
+    font-size: .8rem; color: var(--mid);
+  }
+  .tpl-editorial .cv-contact span::before { content: '◆ '; color: var(--gold); font-size: .6em; }
+  .tpl-editorial .cv-body { display: grid; grid-template-columns: 1fr 220px; gap: 0; }
+  .tpl-editorial .cv-main { padding: 32px 40px 40px 56px; }
+  .tpl-editorial .cv-aside { padding: 32px 32px 40px 0; border-left: 1px solid var(--line); }
+  .tpl-editorial .cv-section { margin-bottom: 28px; }
+  .tpl-editorial .cv-section-title {
+    font-size: .7rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 2px; color: var(--gold); margin-bottom: 12px;
+    padding-bottom: 6px; border-bottom: 1px solid var(--line);
+  }
+  .tpl-editorial .cv-item { margin-bottom: 16px; }
+  .tpl-editorial .cv-item-title { font-weight: 700; font-size: .95rem; }
+  .tpl-editorial .cv-item-sub {
+    font-size: .8rem; color: var(--mid); margin-bottom: 4px;
+  }
+  .tpl-editorial .cv-item-desc { font-size: .82rem; line-height: 1.6; }
+  .tpl-editorial .skill-tag {
+    display: inline-block; background: var(--cream);
+    padding: 3px 10px; border-radius: 2px; font-size: .75rem;
+    margin: 2px; font-weight: 500;
+  }
+  .tpl-editorial .cv-summary {
+    font-size: .88rem; line-height: 1.7; color: #333;
+    padding: 16px 0; border-top: none;
+  }
+
+  /* ════════════════════════════
+     TEMPLATE 2: MINIMAL
+  ════════════════════════════ */
+  .tpl-minimal .cv-head {
+    padding: 56px 72px 28px;
+  }
+  .tpl-minimal .cv-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 2.6rem; font-weight: 400; letter-spacing: -0.5px;
+    margin-bottom: 4px;
+  }
+  .tpl-minimal .cv-title { font-size: .9rem; color: var(--mid); margin-bottom: 20px; }
+  .tpl-minimal .cv-contact {
+    display: flex; flex-wrap: wrap; gap: 0;
+    font-size: .78rem; color: var(--mid);
+    border-top: 1px solid var(--ink); border-bottom: 1px solid var(--line);
+    padding: 10px 0;
+  }
+  .tpl-minimal .cv-contact span { padding-right: 16px; margin-right: 16px; border-right: 1px solid var(--line); }
+  .tpl-minimal .cv-contact span:last-child { border-right: none; }
+  .tpl-minimal .cv-body { padding: 28px 72px 56px; }
+  .tpl-minimal .cv-section { margin-bottom: 24px; display: grid; grid-template-columns: 120px 1fr; gap: 16px; }
+  .tpl-minimal .cv-section-title {
+    font-size: .7rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 1.5px; color: var(--mid); padding-top: 2px;
+  }
+  .tpl-minimal .cv-item { margin-bottom: 14px; }
+  .tpl-minimal .cv-item-title { font-weight: 600; font-size: .92rem; }
+  .tpl-minimal .cv-item-sub { font-size: .78rem; color: var(--mid); margin-bottom: 4px; }
+  .tpl-minimal .cv-item-desc { font-size: .8rem; line-height: 1.6; color: #444; }
+  .tpl-minimal .skills-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tpl-minimal .skill-tag {
+    font-size: .75rem; padding: 3px 12px; border: 1px solid var(--line);
+    border-radius: 20px; color: var(--ink);
+  }
+
+  /* ════════════════════════════
+     TEMPLATE 3: EXECUTIVE
+  ════════════════════════════ */
+  .tpl-executive .cv-head {
+    background: var(--ink); color: white;
+    padding: 48px 56px;
+  }
+  .tpl-executive .cv-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 2.8rem; font-weight: 700; letter-spacing: -.5px;
+    margin-bottom: 6px;
+  }
+  .tpl-executive .cv-title {
+    font-size: .9rem; color: var(--gold-light);
+    letter-spacing: 2.5px; text-transform: uppercase; margin-bottom: 20px;
+  }
+  .tpl-executive .cv-contact { display: flex; flex-wrap: wrap; gap: 8px 28px; font-size: .8rem; color: #aaa; }
+  .tpl-executive .cv-body { display: grid; grid-template-columns: 200px 1fr; }
+  .tpl-executive .cv-aside { background: #f7f4ef; padding: 32px 24px; }
+  .tpl-executive .cv-main { padding: 32px 48px 40px 40px; }
+  .tpl-executive .cv-section { margin-bottom: 28px; }
+  .tpl-executive .aside-section-title {
+    font-size: .65rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 1.5px; color: var(--ink); margin-bottom: 10px;
+    padding-bottom: 5px; border-bottom: 2px solid var(--ink);
+  }
+  .tpl-executive .cv-section-title {
+    font-size: .7rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 2px; color: var(--ink); margin-bottom: 14px;
+    padding-bottom: 6px; border-bottom: 2px solid var(--gold);
+  }
+  .tpl-executive .cv-item { margin-bottom: 16px; }
+  .tpl-executive .cv-item-title { font-weight: 700; font-size: .93rem; }
+  .tpl-executive .cv-item-sub { font-size: .78rem; color: var(--mid); margin-bottom: 5px; }
+  .tpl-executive .cv-item-desc { font-size: .8rem; line-height: 1.6; }
+  .tpl-executive .skill-bar { margin-bottom: 8px; }
+  .tpl-executive .skill-bar-label { font-size: .78rem; font-weight: 500; margin-bottom: 3px; display: flex; justify-content: space-between; }
+  .tpl-executive .skill-bar-track { height: 4px; background: #ddd; border-radius: 2px; }
+  .tpl-executive .skill-bar-fill { height: 100%; background: var(--ink); border-radius: 2px; }
+  .tpl-executive .aside-skill { font-size: .8rem; padding: 4px 0; border-bottom: 1px solid #e5e0d8; color: #444; }
+
+  /* ════════════════════════════
+     TEMPLATE 4: MODERN SIDEBAR
+  ════════════════════════════ */
+  .tpl-modern { display: grid !important; grid-template-columns: 240px 1fr; min-height: 1123px; }
+  .tpl-modern .cv-sidebar-left {
+    background: #1e3a5f; color: white; padding: 40px 28px;
+  }
+  .tpl-modern .cv-avatar {
+    width: 90px; height: 90px; border-radius: 50%;
+    background: linear-gradient(135deg, #3a7bd5, #1e3a5f);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem; font-weight: 700; color: white;
+    margin: 0 auto 20px; border: 3px solid rgba(255,255,255,.2);
+  }
+  .tpl-modern .cv-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem; font-weight: 700; text-align: center;
+    margin-bottom: 4px; line-height: 1.2;
+  }
+  .tpl-modern .cv-title { font-size: .78rem; text-align: center; color: #94b8e0; margin-bottom: 28px; letter-spacing: 1px; }
+  .tpl-modern .aside-section-title {
+    font-size: .65rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 1.5px; color: #94b8e0; margin-bottom: 10px;
+    margin-top: 24px; padding-bottom: 5px; border-bottom: 1px solid rgba(255,255,255,.15);
+  }
+  .tpl-modern .aside-item { font-size: .78rem; color: #c8d8ec; padding: 3px 0; }
+  .tpl-modern .aside-skill { font-size: .78rem; margin-bottom: 8px; }
+  .tpl-modern .aside-skill-label { color: #c8d8ec; margin-bottom: 3px; }
+  .tpl-modern .skill-dot-row { display: flex; gap: 4px; }
+  .tpl-modern .skill-dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.2); }
+  .tpl-modern .skill-dot.filled { background: #5ba3f5; }
+  .tpl-modern .cv-main { padding: 40px 44px; }
+  .tpl-modern .cv-section { margin-bottom: 26px; }
+  .tpl-modern .cv-section-title {
+    font-size: .7rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 2px; color: #1e3a5f; margin-bottom: 14px;
+    padding-bottom: 6px; border-bottom: 2px solid #1e3a5f;
+  }
+  .tpl-modern .cv-item { margin-bottom: 14px; }
+  .tpl-modern .cv-item-title { font-weight: 700; font-size: .92rem; }
+  .tpl-modern .cv-item-sub { font-size: .78rem; color: var(--mid); margin-bottom: 4px; }
+  .tpl-modern .cv-item-desc { font-size: .8rem; line-height: 1.6; color: #444; }
+
+  /* ════════════════════════════
+     TEMPLATE 5: CREATIVE
+  ════════════════════════════ */
+  .tpl-creative .cv-head {
+    background: linear-gradient(135deg, #2d1b69 0%, #8b1a6b 100%);
+    color: white; padding: 48px 56px;
+    position: relative; overflow: hidden;
+  }
+  .tpl-creative .cv-head::before {
+    content: ''; position: absolute; top: -60px; right: -60px;
+    width: 220px; height: 220px; border-radius: 50%;
+    background: rgba(255,255,255,.05);
+  }
+  .tpl-creative .cv-head::after {
+    content: ''; position: absolute; bottom: -40px; left: 30%;
+    width: 150px; height: 150px; border-radius: 50%;
+    background: rgba(255,255,255,.04);
+  }
+  .tpl-creative .cv-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 3rem; font-weight: 900; margin-bottom: 6px;
+    position: relative; z-index: 1;
+  }
+  .tpl-creative .cv-title { font-size: .9rem; color: #d4b8f0; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 18px; position: relative; z-index: 1; }
+  .tpl-creative .cv-contact { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: .8rem; color: #ccc; position: relative; z-index: 1; }
+  .tpl-creative .cv-body { display: grid; grid-template-columns: 1fr 200px; }
+  .tpl-creative .cv-main { padding: 32px 40px 40px 56px; }
+  .tpl-creative .cv-aside { background: #f9f6ff; padding: 28px 28px; border-left: 3px solid #e8d0ff; }
+  .tpl-creative .cv-section { margin-bottom: 28px; }
+  .tpl-creative .cv-section-title {
+    font-size: .7rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 2px; color: #8b1a6b; margin-bottom: 14px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .tpl-creative .cv-section-title::after { content: ''; flex: 1; height: 1px; background: #e8d0ff; }
+  .tpl-creative .cv-item { margin-bottom: 16px; position: relative; padding-left: 14px; }
+  .tpl-creative .cv-item::before { content: ''; position: absolute; left: 0; top: 7px; width: 6px; height: 6px; border-radius: 50%; background: #8b1a6b; }
+  .tpl-creative .cv-item-title { font-weight: 700; font-size: .92rem; }
+  .tpl-creative .cv-item-sub { font-size: .78rem; color: var(--mid); margin-bottom: 4px; }
+  .tpl-creative .cv-item-desc { font-size: .8rem; line-height: 1.6; color: #444; }
+  .tpl-creative .aside-section-title {
+    font-size: .65rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 1.5px; color: #2d1b69; margin-bottom: 10px; margin-top: 20px;
+  }
+  .tpl-creative .skill-tag {
+    display: inline-block; background: #ede5fa; color: #2d1b69;
+    padding: 3px 10px; border-radius: 12px; font-size: .73rem;
+    margin: 2px; font-weight: 500;
+  }
+
+  /* ── EXPORT MODAL ── */
+  .modal-backdrop {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,.6); z-index: 200;
+    align-items: center; justify-content: center;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--paper); border-radius: 12px;
+    width: 480px; max-width: 95vw;
+    box-shadow: 0 20px 60px rgba(0,0,0,.3);
+    overflow: hidden;
+  }
+  .modal-header {
+    background: var(--ink); color: var(--paper);
+    padding: 20px 28px; display: flex; justify-content: space-between; align-items: center;
+  }
+  .modal-title { font-family: 'Playfair Display', serif; font-size: 1.3rem; color: var(--gold); }
+  .modal-close { background: none; border: none; color: #aaa; font-size: 1.4rem; cursor: pointer; line-height: 1; }
+  .modal-close:hover { color: white; }
+  .modal-body { padding: 28px; }
+  .export-options { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 20px; }
+  .export-card {
+    border: 2px solid var(--line); border-radius: 8px; padding: 20px 16px;
+    text-align: center; cursor: pointer; transition: all .2s;
+  }
+  .export-card:hover { border-color: var(--gold); background: #fffdf7; }
+  .export-card.selected { border-color: var(--gold); background: #fffcf0; }
+  .export-icon { font-size: 2.2rem; margin-bottom: 8px; }
+  .export-name { font-weight: 700; font-size: .95rem; margin-bottom: 4px; }
+  .export-desc { font-size: .78rem; color: var(--mid); }
+
+  /* thumbnail SVGs */
+  .t-thumb { width: 100%; height: 100%; padding: 4px; }
+
+  /* Utility */
+  .hidden { display: none !important; }
+  @media print { .sidebar, .header-actions, .preview-toolbar { display: none !important; } }
+</style>
+</head>
+<body>
+
+<!-- ── HEADER ── -->
+<header>
+  <div class="logo">Craft<span>CV</span></div>
+  <div class="header-actions">
+    <button class="btn btn-ghost" onclick="openExportModal()">⬇ Export</button>
+    <button class="btn btn-primary" onclick="printCV()">🖨 Print</button>
+  </div>
+</header>
+
+<!-- ── APP ── -->
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-nav">
+      <div class="nav-tab active" onclick="switchTab('info',this)">Info</div>
+      <div class="nav-tab" onclick="switchTab('experience',this)">Work</div>
+      <div class="nav-tab" onclick="switchTab('education',this)">Edu</div>
+      <div class="nav-tab" onclick="switchTab('skills',this)">Skills</div>
+      <div class="nav-tab" onclick="switchTab('templates',this)">Style</div>
+    </div>
+
+    <!-- INFO -->
+    <div class="tab-panel active" id="tab-info">
+      <div class="field-group">
+        <label class="field-label">Full Name</label>
+        <input class="field-input" id="f-name" value="" oninput="update()" placeholder="Your full name">
+      </div>
+      <div class="field-group">
+        <label class="field-label">Job Title</label>
+        <input class="field-input" id="f-title" value="" oninput="update()" placeholder="e.g. Software Engineer">
+      </div>
+      <div class="field-group">
+        <label class="field-label">Email</label>
+        <input class="field-input" id="f-email" value="" oninput="update()">
+      </div>
+      <div class="field-group">
+        <label class="field-label">Phone</label>
+        <input class="field-input" id="f-phone" value="" oninput="update()">
+      </div>
+      <div class="field-group">
+        <label class="field-label">Location</label>
+        <input class="field-input" id="f-location" value="" oninput="update()">
+      </div>
+      <div class="field-group">
+        <label class="field-label">LinkedIn / Website</label>
+        <input class="field-input" id="f-linkedin" value="" oninput="update()">
+      </div>
+      <div class="field-group">
+        <label class="field-label">Summary</label>
+        <textarea class="field-input" id="f-summary" oninput="update()"></textarea>
+      </div>
+    </div>
+
+    <!-- EXPERIENCE -->
+    <div class="tab-panel" id="tab-experience">
+      <div class="section-header">
+        <span class="section-title">Work Experience</span>
+        <button class="btn-add" onclick="addItem('exp')">+ Add</button>
+      </div>
+      <div id="exp-list"></div>
+    </div>
+
+    <!-- EDUCATION -->
+    <div class="tab-panel" id="tab-education">
+      <div class="section-header">
+        <span class="section-title">Education</span>
+        <button class="btn-add" onclick="addItem('edu')">+ Add</button>
+      </div>
+      <div id="edu-list"></div>
+    </div>
+
+    <!-- SKILLS -->
+    <div class="tab-panel" id="tab-skills">
+      <div class="section-header">
+        <span class="section-title">Skills</span>
+        <button class="btn-add" onclick="addSkill()">+ Add</button>
+      </div>
+      <div id="skills-list"></div>
+      <div class="section-header" style="margin-top:20px">
+        <span class="section-title">Languages</span>
+        <button class="btn-add" onclick="addLang()">+ Add</button>
+      </div>
+      <div id="lang-list"></div>
+    </div>
+
+    <!-- TEMPLATES -->
+    <div class="tab-panel" id="tab-templates">
+      <p style="font-size:.78rem;color:#7a7268;margin-bottom:14px;line-height:1.5">Choose from 5 professional templates. Your data stays intact.</p>
+      <div class="template-grid" id="template-grid"></div>
+    </div>
+  </aside>
+
+  <!-- MAIN PREVIEW -->
+  <main class="main">
+    <div class="preview-toolbar">
+      <span class="preview-label">📄 Live Preview</span>
+      <div style="display:flex;gap:8px;align-items:center">
+        <div class="zoom-controls">
+          <button class="zoom-btn" onclick="zoom(-0.1)">−</button>
+          <span id="zoom-label" style="font-size:.78rem;color:var(--mid);min-width:40px;text-align:center">100%</span>
+          <button class="zoom-btn" onclick="zoom(0.1)">+</button>
+        </div>
+        <button class="btn btn-outline" onclick="openExportModal()" style="font-size:.8rem">⬇ Export</button>
+      </div>
+    </div>
+    <div class="resume-wrapper" id="resume-wrapper">
+      <div class="resume-paper" id="resume-paper">
+        <!-- rendered here -->
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ── EXPORT MODAL ── -->
+<div class="modal-backdrop" id="export-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Export Resume</span>
+      <button class="modal-close" onclick="closeExportModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="export-options">
+        <div class="export-card selected" id="exp-pdf" onclick="selectExport('pdf')">
+          <div class="export-icon">📄</div>
+          <div class="export-name">PDF</div>
+          <div class="export-desc">Best for sharing & applying</div>
+        </div>
+        <div class="export-card" id="exp-word" onclick="selectExport('word')">
+          <div class="export-icon">📝</div>
+          <div class="export-name">Word (.docx)</div>
+          <div class="export-desc">Editable in Microsoft Word</div>
+        </div>
+      </div>
+      <div id="export-note" style="font-size:.8rem;color:var(--mid);margin-bottom:20px;line-height:1.5">
+        PDF preserves exact formatting. Recommended for job applications.
+      </div>
+      <button class="btn btn-primary" style="width:100%;justify-content:center;padding:12px" onclick="doExport()">
+        Download Resume
+      </button>
+    </div>
+  </div>
+</div>
+
+<script src="./js/template-renderers.js"></script>
+<script src="./js/app-core.js"></script>
+</body>
+</html>
